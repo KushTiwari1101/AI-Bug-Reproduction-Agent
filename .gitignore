@@ -1,0 +1,41 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Vite
+node_modules/
+dist/
+frontend/dist/
+*.tsbuildinfo
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Captured bug artifacts (keep the folder)
+storage/screenshots/*
+!storage/screenshots/.gitkeep
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
