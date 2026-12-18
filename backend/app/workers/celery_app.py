@@ -1,6 +1,5 @@
-from datetime import datetime
-
 from celery import Celery
+import httpx
 
 from app.core.config import settings
 
@@ -10,6 +9,42 @@ celery_app = Celery(
     backend=settings.celery_result_backend,
 )
 celery_app.conf.update(task_track_started=True)
+
+
+def upload_screenshot_to_supabase(local_path: str, investigation_id: int) -> str | None:
+    if not settings.supabase_url or not settings.supabase_storage_key:
+        return None
+
+    object_path = f"investigations/investigation-{investigation_id}.png"
+    headers = {
+        "apikey": settings.supabase_storage_key,
+        "Authorization": f"Bearer {settings.supabase_storage_key}",
+        "Content-Type": "image/png",
+        "x-upsert": "true",
+    }
+    base_url = settings.supabase_url.rstrip("/")
+    with open(local_path, "rb") as screenshot:
+        uploaded = httpx.post(
+            f"{base_url}/storage/v1/object/{settings.supabase_storage_bucket}/{object_path}",
+            headers=headers,
+            content=screenshot.read(),
+            timeout=60,
+        )
+    uploaded.raise_for_status()
+
+    signed = httpx.post(
+        f"{base_url}/storage/v1/object/sign/{settings.supabase_storage_bucket}/{object_path}",
+        headers={"apikey": settings.supabase_storage_key, "Authorization": f"Bearer {settings.supabase_storage_key}"},
+        json={"expiresIn": 604800},
+        timeout=30,
+    )
+    signed.raise_for_status()
+    signed_url = signed.json().get("signedURL")
+    if not signed_url:
+        return None
+    if signed_url.startswith("http"):
+        return signed_url
+    return f"{base_url}/storage/v1{signed_url}"
 
 
 @celery_app.task(name="investigate_report")
@@ -47,6 +82,11 @@ def investigate_report(investigation_id: int) -> dict:
                 browser.close()
         except Exception as exc:
             logs.append(f"[automation-error] {type(exc).__name__}: {exc}")
+
+        if screenshot_path:
+            uploaded_path = upload_screenshot_to_supabase(screenshot_path, investigation_id)
+            if uploaded_path:
+                screenshot_path = uploaded_path
 
         evidence = "\n".join(logs) or "No browser logs captured."
         summary = "Browser capture completed."

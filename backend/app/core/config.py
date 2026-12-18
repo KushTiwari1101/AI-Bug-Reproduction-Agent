@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
     cors_origins: str = "http://localhost:5173"
+    cors_origin_regex: str = ""
 
     database_url: str = "postgresql+psycopg://bugagent:bugagent@localhost:5432/bugagent"
     redis_url: str = "redis://localhost:6379/0"
@@ -29,6 +30,10 @@ class Settings(BaseSettings):
     celery_result_backend: str = "redis://localhost:6379/1"
 
     screenshot_dir: str = "storage/screenshots"
+
+    supabase_url: str = ""
+    supabase_storage_key: str = ""
+    supabase_storage_bucket: str = "bug-evidence"
 
     llm_api_base: str = "https://api.openai.com/v1"
     llm_api_key: str = ""

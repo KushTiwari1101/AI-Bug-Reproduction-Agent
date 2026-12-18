@@ -351,7 +351,12 @@ function ReportDetail({ id, setToast, refreshReports, navigate }) {
   if (error) return <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-rose-200">{error}</div>;
   if (!report) return null;
   const latest = report.investigations?.[0];
-  const screenshotName = latest?.screenshot_path?.split(/[\\/]/).pop();
+  const screenshotPath = latest?.screenshot_path || "";
+  const screenshotUrl = screenshotPath.startsWith("http")
+    ? screenshotPath
+    : screenshotPath
+      ? `${API_BASE}/screenshots/${encodeURIComponent(screenshotPath.split(/[\\/]/).pop())}`
+      : null;
   return (
     <>
       <button onClick={() => navigate("reports")} className="mb-4 text-sm text-zinc-500 hover:text-white">← All reports</button>
@@ -387,7 +392,7 @@ function ReportDetail({ id, setToast, refreshReports, navigate }) {
             )) : <p className="text-sm text-zinc-500">No investigation attempts.</p>}
           </Panel>
           <Panel title="Screenshot gallery">
-            {screenshotName ? <a href={`${API_BASE}/screenshots/${encodeURIComponent(screenshotName)}`} target="_blank" rel="noreferrer"><img className="max-h-72 w-full rounded object-contain" src={`${API_BASE}/screenshots/${encodeURIComponent(screenshotName)}`} alt="Investigation screenshot" /></a> : <p className="text-sm text-zinc-500">Screenshots appear here after capture.</p>}
+            {screenshotUrl ? <a href={screenshotUrl} target="_blank" rel="noreferrer"><img className="max-h-72 w-full rounded object-contain" src={screenshotUrl} alt="Investigation screenshot" /></a> : <p className="text-sm text-zinc-500">Screenshots appear here after capture.</p>}
           </Panel>
         </motion.div>
       </div>
